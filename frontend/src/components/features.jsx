@@ -84,8 +84,7 @@ const Features = () => {
   ];
 
   return (
-    <Link to="/features">
-      <div className="relative min-h-screen overflow-hidden px-6 py-24 text-white lg:px-10">
+      <div className="relative min-h-screen overflow-hidden px-6 py-16 text-white lg:px-10">
         
         {/* Background Glow */}
         <div className="absolute left-0 top-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl" />
@@ -100,14 +99,14 @@ const Features = () => {
             Explore Powerful AI Features
           </div>
 
-          <h1 className="text-5xl font-black leading-tight md:text-6xl lg:text-7xl">
+          <h1 className="text-4xl font-black leading-tight md:text-5xl lg:text-6xl">
             Everything You Need{" "}
             <span className="bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
               to Build Your Career
             </span>
           </h1>
 
-          <p className="mx-auto mt-8 max-w-3xl text-lg leading-relaxed text-gray-400">
+          <p className="mx-auto mt-6 max-w-3xl text-base leading-relaxed text-gray-400">
             ResumeAI combines artificial intelligence, resume optimization,
             ATS analysis, and job recommendation systems into one futuristic
             career platform.
@@ -115,11 +114,11 @@ const Features = () => {
         </div>
 
         {/* Features Grid */}
-        <div className="mt-24 grid gap-8 md:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-16 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {features.map((feature, index) => (
             <div
               key={index}
-              className="group relative overflow-hidden rounded-[32px] border border-white/10 bg-white/5 p-8 backdrop-blur-2xl transition duration-500 hover:-translate-y-3 hover:border-cyan-400/30"
+              className="group relative overflow-hidden rounded-[28px] border border-white/10 bg-white/5 p-6 backdrop-blur-2xl transition duration-500 hover:-translate-y-3 hover:border-cyan-400/30"
             >
               {/* Glow */}
               <div
@@ -130,13 +129,13 @@ const Features = () => {
                 
                 {/* Icon */}
                 <div
-                  className={`mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-r text-4xl ${feature.color}`}
+                  className={`mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-r text-3xl ${feature.color}`}
                 >
                   {feature.icon}
                 </div>
 
                 {/* Title */}
-                <h2 className="text-3xl font-bold">
+                <h2 className="text-2xl font-bold">
                   {feature.title}
                 </h2>
 
@@ -146,7 +145,7 @@ const Features = () => {
                 </p>
 
                 {/* Points */}
-                <div className="mt-8 space-y-4">
+                <div className="mt-6 space-y-3">
                   {feature.points.map((point, i) => (
                     <div
                       key={i}
@@ -165,15 +164,15 @@ const Features = () => {
         </div>
 
         {/* CTA */}
-        <div className="mt-32 text-center">
-          <h2 className="text-4xl font-black">
+        <div className="mt-20 text-center">
+          <h2 className="text-3xl font-black">
             Start Your Career Journey Now
           </h2>
 
           <p className="mx-auto mt-6 max-w-2xl text-gray-400">
             Use AI to upgrade your resume, improve ATS score, and get better jobs.
           </p>
-          <Link to="/Signup">
+          <Link to="/signup">
             <button className="mt-10 rounded-2xl bg-gradient-to-r from-cyan-500 to-purple-500 px-10 py-4 font-semibold transition hover:scale-105">
               Get Started
             </button>
@@ -181,7 +180,6 @@ const Features = () => {
         </div>
       </div>
     </div>
-    </Link>
   );
 };
 

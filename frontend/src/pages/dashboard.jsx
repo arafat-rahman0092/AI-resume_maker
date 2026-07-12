@@ -1,0 +1,7 @@
+import { useRef, useState } from "react";
+import { HiCloudUpload, HiDocumentText, HiLightningBolt, HiTrendingUp } from "react-icons/hi";
+
+export default function Dashboard() {
+  const inputRef = useRef(null); const [fileName, setFileName] = useState("");
+  return <section className="page-section"><div className="container dashboard"><div className="page-intro compact"><span className="eyebrow">Resume dashboard</span><h1>Make every application <em>count.</em></h1><p>Upload your resume to start an AI-guided review.</p></div><div className="dashboard-grid"><button className="upload-card" onClick={() => inputRef.current?.click()}><HiCloudUpload/><strong>{fileName || "Upload your resume"}</strong><span>{fileName ? "Ready to analyze" : "PDF or DOCX, up to 10 MB"}</span><input ref={inputRef} type="file" accept=".pdf,.doc,.docx" onChange={(event) => setFileName(event.target.files?.[0]?.name || "")} /></button><div className="readiness-card"><span>Resume readiness</span><strong>—</strong><p>Upload a file to see your ATS score and tailored suggestions.</p></div></div><div className="dashboard-features"><article><HiDocumentText/><h2>Content review</h2><p>Check impact, clarity, and formatting.</p></article><article><HiLightningBolt/><h2>Keyword match</h2><p>Spot important skills and missing terms.</p></article><article><HiTrendingUp/><h2>Next steps</h2><p>Get a focused plan to improve quickly.</p></article></div></div></section>;
+}

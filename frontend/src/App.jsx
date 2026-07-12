@@ -1,43 +1,31 @@
-import React from "react";
+import { Route, Routes } from "react-router-dom";
+import About from "./pages/about.jsx";
+import Contact from "./pages/contact.jsx";
+import Dashboard from "./pages/dashboard.jsx";
 import Home from "./pages/home.jsx";
-import { Routes, Route } from "react-router-dom";
-import Login from "./components/Login.jsx";
-import Signup from "./components/Signup.jsx";
+import Login from "./components/login.jsx";
+import Signup from "./components/signup.jsx";
 import Navbar from "./components/navbar.jsx";
 import Footer from "./components/footer.jsx";
 import Features from "./components/features.jsx";
-// import router from "react-router-dom";
+import "./App.css";
 
-const App = () => {
-  return (
-    <div className="min-h-screen relative overflow-hidden bg-gradient-to-br from-[#050816] via-[#0B1120] to-[#111827] pt-16">
-      
-        <Navbar />
-        
-        
-        
-
-         <Routes>
-
-          
-
-          <Route path="/" element={<Home />} />
-
-          <Route path="/Login" element={<Login/>} />
-
-          <Route path="/Signup" element={<Signup/>} />
-
-          <Route path="/features" element={<Features/>} />
-
-          
-
-          </Routes>
-
-        <Footer />
-    
-
-    </div>
-  );
-};
+const App = () => (
+  <div className="app-shell">
+    <Navbar />
+    <main>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/features" element={<Features />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+      </Routes>
+    </main>
+    <Footer />
+  </div>
+);
 
 export default App;

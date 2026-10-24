@@ -2,6 +2,9 @@ import { Route, Routes } from "react-router-dom";
 import About from "./pages/about.jsx";
 import Contact from "./pages/contact.jsx";
 import Dashboard from "./pages/dashboard.jsx";
+import Builder from "./pages/builder.jsx";
+import Jobs from "./pages/jobs.jsx";
+import CoverLetter from "./pages/cover-letter.jsx";
 import Home from "./pages/home.jsx";
 import Login from "./components/login.jsx";
 import Signup from "./components/signup.jsx";
@@ -16,6 +19,9 @@ const App = () => (
     <main>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/builder" element={<Builder />} />
+        <Route path="/cover-letter" element={<CoverLetter />} />
+        <Route path="/jobs" element={<Jobs />} />
         <Route path="/features" element={<Features />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />

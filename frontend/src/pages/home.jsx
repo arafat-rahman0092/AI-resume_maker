@@ -68,13 +68,13 @@ const Home = () => {
       custom={4}
       className="mt-8 flex flex-col gap-3 sm:flex-row"
     >
-      <Link to="/dashboard" className="rounded-2xl bg-gradient-to-r from-cyan-500 to-purple-500 px-8 py-4 text-center font-semibold hover:scale-105 transition">
-        Upload Resume
+      <Link to="/builder" className="rounded-2xl bg-gradient-to-r from-cyan-500 to-purple-500 px-8 py-4 text-center font-bold text-slate-950 hover:scale-105 transition">
+        Build Resume ✨
       </Link>
 
-      <Link to="/features">
+      <Link to="/dashboard">
         <button className="rounded-2xl border border-white/10 bg-white/5 px-8 py-4 font-semibold hover:border-cyan-400/40 hover:bg-white/10 transition">
-          Explore Features
+          Analyze Existing Resume
         </button>
       </Link>
     </motion.div>

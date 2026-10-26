@@ -132,6 +132,27 @@ const Features = () => {
             "Complete privacy guaranteed",
           ],
     },
+    {
+      title: lang === "bn" ? "এআই মক ইন্টারভিউ ও সিমুলেটর" : "AI Mock Interview Simulator",
+      icon: "🎙️",
+      color: "from-cyan-400 to-emerald-500",
+      description: lang === "bn"
+        ? "ভয়েস ও টেক্সট ইনপুটের মাধ্যমে টেকনিক্যাল ও এসটিএআর প্রশ্ন অনুশীলন করুন, ইনস্ট্যান্ট এআই স্কোর ও বিশ্বমানের মডেল উত্তর পান।"
+        : "Practice role-specific technical deep-dives and STAR behavioral questions with voice transcription, instant AI scoring, and FAANG model answers.",
+      points: lang === "bn"
+        ? [
+            "রিয়েল-টাইম ভয়েস ও টেক্সট প্র্যাকটিস",
+            "এসটিএআর (STAR) ফ্রেমওয়ার্ক বিশ্লেষণ",
+            "মিসিং কি-ওয়ার্ড শনাক্তকরণ",
+            "বিশ্বমানের আদর্শ মডেল উত্তর",
+          ]
+        : [
+            "Voice speech & text practice",
+            "STAR behavioral framework check",
+            "Missing keywords & concept gap audit",
+            "FAANG-grade staff model answers",
+          ],
+    },
   ];
 
   return (

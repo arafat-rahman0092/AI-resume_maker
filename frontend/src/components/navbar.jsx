@@ -9,6 +9,7 @@ const navItems = [
   { key: "nav.builder", path: "/builder" },
   { key: "nav.jobs", path: "/jobs" },
   { key: "nav.coverLetter", path: "/cover-letter" },
+  { key: "nav.interview", path: "/interview" },
   { key: "nav.dashboard", path: "/dashboard" },
   { key: "nav.features", path: "/features" },
   { key: "nav.about", path: "/about" },

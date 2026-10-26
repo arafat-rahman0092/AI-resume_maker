@@ -10,6 +10,7 @@ from routers.resume_router import router as resume_router
 from routers.ai_router import router as ai_router
 from routers.job_router import router as job_router
 from routers.cover_letter_router import router as cover_letter_router
+from routers.interview_router import router as interview_router
 
 app = FastAPI(
     title="AI Resume Maker API",
@@ -22,6 +23,7 @@ app.include_router(resume_router)
 app.include_router(ai_router)
 app.include_router(job_router)
 app.include_router(cover_letter_router)
+app.include_router(interview_router)
 
 # CORS setup for Vite frontend (localhost, 127.0.0.1, or local network IP)
 app.add_middleware(

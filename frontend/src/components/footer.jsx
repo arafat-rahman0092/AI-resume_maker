@@ -29,6 +29,7 @@ const Footer = () => {
         <div>
           <h2>{t("footer.tools", "Tools")}</h2>
           <Link to="/builder">{t("nav.builder", "AI Resume Builder")}</Link>
+          <Link to="/interview">{t("nav.interview", "Mock Interview")}</Link>
           <Link to="/cover-letter">{t("nav.coverLetter", "Cover Letter Studio")}</Link>
           <Link to="/dashboard">{t("nav.dashboard", "ATS Dashboard")}</Link>
           <Link to="/signup">{t("nav.signup", "Get started")}</Link>

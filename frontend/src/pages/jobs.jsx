@@ -647,6 +647,23 @@ export default function JobsPage() {
                             <HiDocumentText className="text-purple-400" /> {lang === "bn" ? "চিঠি" : "Letter"}
                           </button>
 
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate("/interview", {
+                                state: {
+                                  role: job.title,
+                                  jobDescription: job.description,
+                                  skills: job.tags,
+                                },
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-gray-200 hover:bg-white/10 transition"
+                            title="Practice mock interview for this job"
+                          >
+                            <HiSparkles className="text-cyan-400" /> {lang === "bn" ? "মক" : "Interview"}
+                          </button>
+
                           <a
                             href={job.url}
                             target="_blank"

@@ -5,6 +5,7 @@ import Dashboard from "./pages/dashboard.jsx";
 import Builder from "./pages/builder.jsx";
 import Jobs from "./pages/jobs.jsx";
 import CoverLetter from "./pages/cover-letter.jsx";
+import Interview from "./pages/interview.jsx";
 import Home from "./pages/home.jsx";
 import Login from "./components/login.jsx";
 import Signup from "./components/signup.jsx";
@@ -21,6 +22,7 @@ const App = () => (
         <Route path="/" element={<Home />} />
         <Route path="/builder" element={<Builder />} />
         <Route path="/cover-letter" element={<CoverLetter />} />
+        <Route path="/interview" element={<Interview />} />
         <Route path="/jobs" element={<Jobs />} />
         <Route path="/features" element={<Features />} />
         <Route path="/about" element={<About />} />

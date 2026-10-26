@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   HiUser,
   HiBriefcase,
@@ -21,11 +21,14 @@ import {
 } from "react-icons/hi";
 
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import api from "../services/api";
+import ExecutiveTemplate from "../components/templates/ExecutiveTemplate";
 import ModernTemplate from "../components/templates/ModernTemplate";
 import MinimalTemplate from "../components/templates/MinimalTemplate";
 import TechTemplate from "../components/templates/TechTemplate";
 import AtsScoreMeter from "../components/AtsScoreMeter";
+import GoogleXyzModal from "../components/GoogleXyzModal";
 import { calculateResumeAtsScore, POWER_ACTION_VERBS, METRIC_REGEX } from "../utils/atsScorer";
 
 const SAMPLE_RESUME = {
@@ -146,9 +149,12 @@ const ACCENT_PRESETS = [
 
 export default function ResumeBuilder() {
   const { isAuthenticated, user } = useAuth();
+  const { lang, t } = useLanguage();
+  const location = useLocation();
   const [data, setData] = useState(SAMPLE_RESUME);
   const [activeTab, setActiveTab] = useState("personal");
-  const [template, setTemplate] = useState("modern");
+  const [template, setTemplate] = useState("executive");
+  const [spacingDensity, setSpacingDensity] = useState("balanced"); // "compact" | "balanced" | "spacious"
   const [accentColor, setAccentColor] = useState("#0284c7");
   const [skillInput, setSkillInput] = useState("");
   const [mobileView, setMobileView] = useState("edit"); // "edit" or "preview"
@@ -160,6 +166,73 @@ export default function ResumeBuilder() {
   const [lastAutoSave, setLastAutoSave] = useState(null);
   const [isBoosting, setIsBoosting] = useState(false);
   const [boostToast, setBoostToast] = useState(null);
+  const [tailoredJob, setTailoredJob] = useState(null);
+  const [xyzModalOpen, setXyzModalOpen] = useState(false);
+  const [activeXyzExpId, setActiveXyzExpId] = useState(null);
+  const [activeXyzBulletText, setActiveXyzBulletText] = useState("");
+
+  // 1-Page vs 2-Page Fit Optimizer: Word count & Page estimation
+  const calculateTotalWords = () => {
+    let text = `${data.personalInfo.fullName || ""} ${data.personalInfo.targetRole || ""} ${data.personalInfo.summary || ""} `;
+    text += (data.skills || []).join(" ") + " ";
+    (data.experience || []).forEach((exp) => {
+      text += `${exp.jobTitle || ""} ${exp.company || ""} ${exp.description || ""} `;
+    });
+    (data.projects || []).forEach((proj) => {
+      text += `${proj.title || ""} ${proj.technologies || ""} ${proj.description || ""} `;
+    });
+    (data.education || []).forEach((edu) => {
+      text += `${edu.institution || ""} ${edu.degree || ""} ${edu.fieldOfStudy || ""} `;
+    });
+    return text.trim().split(/\s+/).filter(Boolean).length;
+  };
+
+  const totalWords = calculateTotalWords();
+  const pageThreshold = spacingDensity === "compact" ? 620 : spacingDensity === "balanced" ? 480 : 360;
+  const estimatedPages = totalWords <= pageThreshold ? 1 : Math.ceil(totalWords / pageThreshold);
+
+  // Handle incoming routing from ATS Dashboard or Jobs Board ("Tailor for Job")
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const targetTab = location.state?.tab || params.get("tab");
+    if (
+      targetTab &&
+      ["personal", "experience", "education", "skills", "projects", "certifications"].includes(targetTab)
+    ) {
+      setActiveTab(targetTab);
+    }
+
+    // 1-Click Tailor Resume for this Job
+    if (location.state?.tailorForJob) {
+      const job = location.state.tailorForJob;
+      setTailoredJob(job);
+      setData((prev) => ({
+        ...prev,
+        personalInfo: {
+          ...prev.personalInfo,
+          targetRole: job.title || prev.personalInfo.targetRole,
+        },
+      }));
+    }
+
+    if (location.state?.addSkills && Array.isArray(location.state.addSkills) && location.state.addSkills.length > 0) {
+      const skillsToAdd = location.state.addSkills;
+      setData((prev) => {
+        const existingLower = new Set((prev.skills || []).map((s) => s.toLowerCase()));
+        const fresh = skillsToAdd.filter((s) => !existingLower.has(s.toLowerCase()));
+        if (fresh.length > 0) {
+          return { ...prev, skills: [...(prev.skills || []), ...fresh] };
+        }
+        return prev;
+      });
+      setBoostToast(
+        location.state?.tailorForJob
+          ? `🎯 Resume auto-tailored for ${location.state.tailorForJob.title} at ${location.state.tailorForJob.company} (+${skillsToAdd.length} skills)!`
+          : `🎯 Successfully added ${skillsToAdd.length} ATS-targeted skill(s) directly to your resume!`
+      );
+      setTimeout(() => setBoostToast(null), 5000);
+    }
+  }, [location.state, location.search]);
 
   // Real-time calculated ATS score & checklist (0-100)
   const atsData = calculateResumeAtsScore(data);
@@ -265,6 +338,7 @@ export default function ResumeBuilder() {
       const res = await api.post("/api/ai/generate-summary", {
         role: data.personalInfo.targetRole || "Software Professional",
         skills: data.skills,
+        company: tailoredJob?.company || undefined,
       });
       if (res.data?.success && res.data.summary) {
         handlePersonalChange("summary", res.data.summary);
@@ -273,8 +347,36 @@ export default function ResumeBuilder() {
       console.error("AI summary error:", err);
       const role = data.personalInfo.targetRole || "Software Professional";
       const topSkills = data.skills.slice(0, 4).join(", ") || "modern technologies";
-      const generated = `Accomplished ${role} with proven expertise in ${topSkills}. Dedicated to architecting robust, scalable solutions and driving measurable business impact through clean code, cross-functional collaboration, and technical leadership.`;
+      const companyPhrase = tailoredJob?.company ? ` at ${tailoredJob.company}` : "";
+      const generated = `Accomplished ${role} with proven expertise in ${topSkills}. Dedicated to architecting robust, scalable solutions and driving measurable business impact${companyPhrase} through clean code, cross-functional collaboration, and technical leadership.`;
       handlePersonalChange("summary", generated);
+    } finally {
+      setPolishingSummary(false);
+    }
+  };
+
+  const handleTailorSummaryForJob = async () => {
+    if (!tailoredJob) return;
+    setPolishingSummary(true);
+    try {
+      const res = await api.post("/api/ai/generate-summary", {
+        role: tailoredJob.title || data.personalInfo.targetRole || "Software Professional",
+        skills: data.skills || [],
+        company: tailoredJob.company || "",
+      });
+      if (res.data?.success && res.data.summary) {
+        handlePersonalChange("summary", res.data.summary);
+        setBoostToast(`✨ Summary tailored for ${tailoredJob.company}!`);
+        setTimeout(() => setBoostToast(null), 4000);
+      }
+    } catch (err) {
+      console.error("Tailor summary error:", err);
+      const role = tailoredJob.title || data.personalInfo.targetRole || "Software Professional";
+      const topSkills = (data.skills || []).slice(0, 4).join(", ") || "modern tech stack";
+      const gen = `Dynamic and results-driven ${role} specializing in ${topSkills}. Dedicated to architecting scalable solutions and driving measurable business impact at ${tailoredJob.company} through clean code, cross-functional collaboration, and technical leadership.`;
+      handlePersonalChange("summary", gen);
+      setBoostToast(`✨ Summary tailored for ${tailoredJob.company}!`);
+      setTimeout(() => setBoostToast(null), 4000);
     } finally {
       setPolishingSummary(false);
     }
@@ -305,6 +407,32 @@ export default function ResumeBuilder() {
     } finally {
       setPolishingExpId(null);
     }
+  };
+
+  // Google X-Y-Z Optimizer Handlers
+  const openXyzModal = (expId, currentDescription) => {
+    setActiveXyzExpId(expId);
+    const firstLine = (currentDescription || "").split("\n").filter(Boolean)[0] || "";
+    setActiveXyzBulletText(firstLine || currentDescription || "");
+    setXyzModalOpen(true);
+  };
+
+  const handleApplyXyzBullet = (newBullet) => {
+    if (!activeXyzExpId) return;
+    setData((prev) => ({
+      ...prev,
+      experience: prev.experience.map((exp) => {
+        if (exp.id === activeXyzExpId) {
+          const currentText = (exp.description || "").trim();
+          const cleanNew = newBullet.trim();
+          const updated = currentText.length > 0 ? `${currentText}\n${cleanNew}` : cleanNew;
+          return { ...exp, description: updated };
+        }
+        return exp;
+      }),
+    }));
+    setBoostToast("🎉 Google X-Y-Z formula bullet added! Your ATS impact score has improved.");
+    setTimeout(() => setBoostToast(null), 5000);
   };
 
   // AI Polish Project Description
@@ -580,43 +708,72 @@ export default function ResumeBuilder() {
             <HiSparkles />
           </div>
           <div>
-            <h1 className="text-base font-bold text-white">AI Resume Builder</h1>
-            <p className="text-xs text-gray-400">Live ATS-Formatted Resume Generator</p>
+            <h1 className="text-base font-bold text-white">{t("builder.title", "AI Resume Builder")}</h1>
+            <p className="text-xs text-gray-400">{t("builder.subtitle")}</p>
           </div>
         </div>
 
-        {/* Template Selector & Color Swatches */}
+        {/* Template Selector & Fit Optimizer */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-gray-400 font-semibold hidden sm:inline">Template:</span>
-          {[
-            { id: "modern", name: "Modern" },
-            { id: "minimal", name: "Minimal ATS" },
-            { id: "tech", name: "Tech / Dev" },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTemplate(t.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
-                template === t.id
-                  ? "bg-cyan-400 text-slate-950 shadow-md"
-                  : "bg-white/5 text-gray-300 hover:bg-white/10"
-              }`}
-            >
-              {t.name}
-            </button>
-          ))}
+          {/* Template Selector */}
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="text-xs text-gray-400 font-semibold hidden md:inline mr-1">{lang === "bn" ? "টেমপ্লেট:" : "Template:"}</span>
+            {[
+              { id: "executive", name: `🏛️ ${t("builder.harvardTemplate", "Harvard ATS (#1)")}`, title: "Single-column Harvard template - #1 highest scoring ATS format" },
+              { id: "modern", name: t("builder.modernTemplate", "Modern"), title: "Clean modern layout with subtle color accents" },
+              { id: "minimal", name: t("builder.minimalTemplate", "Minimal"), title: "Minimalist monochrome layout" },
+              { id: "tech", name: lang === "bn" ? "টেক / ডেভেলপার" : "Tech / Dev", title: "Monospace dev layout with terminal tag" },
+            ].map((tItem) => (
+              <button
+                key={tItem.id}
+                type="button"
+                onClick={() => setTemplate(tItem.id)}
+                title={tItem.title}
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition ${
+                  template === tItem.id
+                    ? "bg-cyan-400 text-slate-950 shadow-md font-bold"
+                    : "bg-white/5 text-gray-300 hover:bg-white/10"
+                }`}
+              >
+                {tItem.name}
+              </button>
+            ))}
+          </div>
 
-          {/* Color Palette (When Modern Template selected) */}
-          {template === "modern" && (
+          {/* 1-Page vs 2-Page Fit Optimizer */}
+          <div className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-xl border border-white/10 text-xs">
+            <span className="text-[10px] text-gray-400 font-semibold uppercase">{lang === "bn" ? "পেজ ফিট:" : "Page Fit:"}</span>
+            {[
+              { id: "compact", label: t("builder.compact", "Compact (1-Page)"), tip: "Tighter spacing to guarantee clean 1-page fit" },
+              { id: "balanced", label: t("builder.balanced", "Balanced"), tip: "Standard comfortable ATS line height" },
+              { id: "spacious", label: t("builder.spacious", "Spacious (2-Page)"), tip: "Relaxed spacing for longer multi-page resumes" },
+            ].map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => setSpacingDensity(d.id)}
+                title={d.tip}
+                className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold transition ${
+                  spacingDensity === d.id
+                    ? "bg-purple-500 text-white shadow font-bold"
+                    : "text-gray-400 hover:text-white"
+                }`}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Color Palette (When Modern or Executive Template selected) */}
+          {(template === "modern" || template === "executive") && (
             <div className="flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-xl border border-white/10 text-xs">
-              <span className="text-[10px] text-gray-400 font-semibold uppercase">Color:</span>
+              <span className="text-[10px] text-gray-400 font-semibold uppercase">Accent:</span>
               {ACCENT_PRESETS.map((preset) => (
                 <button
                   key={preset.id}
                   type="button"
                   onClick={() => setAccentColor(preset.color)}
-                  className={`w-4 h-4 rounded-full transition transform hover:scale-125 ${
+                  className={`w-3.5 h-3.5 rounded-full transition transform hover:scale-125 ${
                     accentColor === preset.color ? "ring-2 ring-white scale-110" : "opacity-75 hover:opacity-100"
                   }`}
                   style={{ backgroundColor: preset.color }}
@@ -638,7 +795,7 @@ export default function ResumeBuilder() {
         <div className="flex flex-wrap items-center gap-2">
           {lastAutoSave && (
             <span className="text-[11px] text-gray-400 hidden xl:flex items-center gap-1 font-medium bg-white/5 px-2.5 py-1 rounded-xl border border-white/5">
-              <HiCheck className="text-emerald-400" /> Auto-saved {lastAutoSave}
+              <HiCheck className="text-emerald-400" /> {t("builder.autoSaved", "Auto-saved")} {lastAutoSave}
             </span>
           )}
 
@@ -651,7 +808,7 @@ export default function ResumeBuilder() {
                 className="bg-transparent text-xs text-gray-200 outline-none cursor-pointer"
               >
                 <option value="" disabled className="bg-slate-900 text-gray-400">
-                  Load Saved Resume...
+                  {lang === "bn" ? "সংরক্ষিত রিজিউমে খুলুন..." : "Load Saved Resume..."}
                 </option>
                 {savedList.map((item) => (
                   <option key={item.id} value={item.id} className="bg-slate-900 text-white">
@@ -672,10 +829,10 @@ export default function ResumeBuilder() {
             >
               <HiSave />
               {saveStatus === "saving"
-                ? "Saving..."
+                ? t("builder.saving", "Saving...")
                 : saveStatus === "saved"
-                ? "✓ Saved!"
-                : "Save to Account"}
+                ? t("builder.saved", "✓ Saved!")
+                : t("builder.saveToAccount", "Save to Account")}
             </button>
           ) : (
             <Link
@@ -683,7 +840,7 @@ export default function ResumeBuilder() {
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/5 text-cyan-300 border border-cyan-400/20 hover:bg-white/10 transition"
               title="Log in to save resumes to your account"
             >
-              <HiSave /> Log in to Save
+              <HiSave /> {t("builder.loginToSave", "Log in to Save")}
             </Link>
           )}
 
@@ -693,7 +850,7 @@ export default function ResumeBuilder() {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/5 text-gray-300 hover:bg-white/10 transition"
             title="Load sample data to test"
           >
-            <HiRefresh /> Sample Data
+            <HiRefresh /> {t("builder.sampleData", "Sample Data")}
           </button>
           <button
             type="button"
@@ -708,10 +865,42 @@ export default function ResumeBuilder() {
             onClick={handleDownloadPdf}
             className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-400 to-purple-400 text-slate-950 shadow-lg hover:scale-105 transition"
           >
-            <HiPrinter className="text-sm" /> Download PDF
+            <HiPrinter className="text-sm" /> {t("builder.downloadPdf", "Download PDF")}
           </button>
         </div>
       </div>
+
+      {/* Job Tailoring Banner (when routed from /jobs) */}
+      {tailoredJob && (
+        <div className="no-print mx-auto max-w-7xl mb-6 p-4 rounded-2xl bg-gradient-to-r from-cyan-950/70 via-purple-950/60 to-slate-900 border border-cyan-400/40 backdrop-blur-xl flex flex-wrap items-center justify-between gap-4 shadow-xl">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-300">
+              <HiSparkles /> {lang === "bn" ? `${tailoredJob.company}-এর জন্য রিজিউমে সাজানো হচ্ছে` : `Auto-Tailoring Resume for ${tailoredJob.company}`}
+            </div>
+            <p className="text-xs text-gray-200">
+              {lang === "bn" ? `লক্ষ্য পদবী নির্ধারণ করা হয়েছে ` : `Target Role set to `}<strong className="text-white">{tailoredJob.title}</strong> • {lang === "bn" ? `সর্বোচ্চ এটিএস ম্যাচের জন্য কি-ওয়ার্ড সমন্বিত হয়েছে।` : `Integrated target skills & keywords for maximum ATS match.`}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleTailorSummaryForJob}
+              disabled={polishingSummary}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 transition shadow"
+            >
+              <HiLightningBolt /> {polishingSummary ? (lang === "bn" ? "সাজানো হচ্ছে..." : "Tailoring...") : (lang === "bn" ? `✨ সারসংক্ষেপ সাজান (${tailoredJob.company})` : `✨ Auto-Tailor Summary for ${tailoredJob.company}`)}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTailoredJob(null)}
+              className="text-gray-400 hover:text-white px-2 py-1 text-xs"
+              title="Dismiss banner"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Real-Time Live ATS Score Gauge & Optimization Engine */}
       <div className="mx-auto max-w-7xl">
@@ -747,7 +936,7 @@ export default function ResumeBuilder() {
             mobileView === "edit" ? "bg-cyan-500 text-slate-950" : "bg-white/5 text-gray-300"
           }`}
         >
-          ✏️ Edit Form
+          {t("builder.editForm", "✏️ Edit Form")}
         </button>
         <button
           type="button"
@@ -756,7 +945,7 @@ export default function ResumeBuilder() {
             mobileView === "preview" ? "bg-cyan-500 text-slate-950" : "bg-white/5 text-gray-300"
           }`}
         >
-          👁️ Live Preview
+          {t("builder.livePreview", "👁️ Live Preview")}
         </button>
       </div>
 
@@ -771,11 +960,11 @@ export default function ResumeBuilder() {
           {/* Form Tabs */}
           <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-slate-900/90 border border-white/10 text-xs font-semibold">
             {[
-              { id: "personal", label: "Personal", icon: HiUser },
-              { id: "experience", label: "Experience", icon: HiBriefcase },
-              { id: "education", label: "Education", icon: HiAcademicCap },
-              { id: "skills", label: "Skills", icon: HiCode },
-              { id: "projects", label: "Projects", icon: HiFolder },
+              { id: "personal", label: t("builder.personalInfo", "Personal"), icon: HiUser },
+              { id: "experience", label: t("builder.experience", "Experience"), icon: HiBriefcase },
+              { id: "education", label: t("builder.education", "Education"), icon: HiAcademicCap },
+              { id: "skills", label: t("builder.skills", "Skills"), icon: HiCode },
+              { id: "projects", label: t("builder.projects", "Projects"), icon: HiFolder },
             ].map((tab) => {
               const Icon = tab.icon;
               return (
@@ -799,11 +988,11 @@ export default function ResumeBuilder() {
           {activeTab === "personal" && (
             <div className="rounded-3xl border border-white/10 bg-slate-900/60 p-6 backdrop-blur-xl space-y-4">
               <h2 className="text-sm font-bold text-cyan-300 uppercase tracking-wider">
-                Personal & Contact Details
+                {t("builder.personalDetails", "Personal & Contact Details")}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-semibold text-gray-300 block mb-1">Full Name</label>
+                  <label className="text-xs font-semibold text-gray-300 block mb-1">{t("builder.fullName", "Full Name")}</label>
                   <input
                     type="text"
                     value={data.personalInfo.fullName}
@@ -813,7 +1002,7 @@ export default function ResumeBuilder() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-gray-300 block mb-1">Target Role Title</label>
+                  <label className="text-xs font-semibold text-gray-300 block mb-1">{t("builder.role", "Target Role Title")}</label>
                   <input
                     type="text"
                     value={data.personalInfo.targetRole}
@@ -823,7 +1012,7 @@ export default function ResumeBuilder() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-gray-300 block mb-1">Email</label>
+                  <label className="text-xs font-semibold text-gray-300 block mb-1">{t("builder.email", "Email")}</label>
                   <input
                     type="email"
                     value={data.personalInfo.email}
@@ -833,7 +1022,7 @@ export default function ResumeBuilder() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-gray-300 block mb-1">Phone</label>
+                  <label className="text-xs font-semibold text-gray-300 block mb-1">{t("builder.phone", "Phone")}</label>
                   <input
                     type="text"
                     value={data.personalInfo.phone}
@@ -843,7 +1032,7 @@ export default function ResumeBuilder() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-gray-300 block mb-1">Location</label>
+                  <label className="text-xs font-semibold text-gray-300 block mb-1">{t("builder.location", "Location")}</label>
                   <input
                     type="text"
                     value={data.personalInfo.location}
@@ -887,21 +1076,21 @@ export default function ResumeBuilder() {
               {/* Professional Summary */}
               <div className="pt-2">
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-semibold text-gray-300">Professional Summary</label>
+                  <label className="text-xs font-semibold text-gray-300">{t("builder.summary", "Professional Summary")}</label>
                   <button
                     type="button"
                     onClick={generateAiSummary}
                     disabled={polishingSummary}
                     className="text-[11px] font-bold text-cyan-300 hover:text-cyan-200 flex items-center gap-1 disabled:opacity-50"
                   >
-                    <HiSparkles /> {polishingSummary ? "Generating AI Pitch..." : "✨ Auto-Generate AI Pitch"}
+                    <HiSparkles /> {polishingSummary ? t("builder.generatingPitch", "Generating AI Pitch...") : t("builder.autoPitch", "✨ Auto-Generate AI Pitch")}
                   </button>
                 </div>
                 <textarea
                   rows={4}
                   value={data.personalInfo.summary}
                   onChange={(e) => handlePersonalChange("summary", e.target.value)}
-                  placeholder="2-3 concise sentences highlighting your years of experience, core technical specialties, and biggest accomplishments..."
+                  placeholder={t("builder.summaryPlaceholder", "2-3 concise sentences highlighting your years of experience, core technical specialties, and biggest accomplishments...")}
                   className="w-full text-xs rounded-xl bg-slate-950 border border-white/15 p-3 text-white focus:border-cyan-400 focus:outline-none leading-relaxed"
                 />
               </div>
@@ -914,23 +1103,23 @@ export default function ResumeBuilder() {
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-sm font-bold text-cyan-300 uppercase tracking-wider">
-                    Work Experience
+                    {t("builder.workExperience", "Work Experience")}
                   </h2>
-                  <p className="text-xs text-gray-400">List your professional employment history</p>
+                  <p className="text-xs text-gray-400">{t("builder.workExpSubtitle", "List your professional employment history")}</p>
                 </div>
                 <button
                   type="button"
                   onClick={handleAddExperience}
                   className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs hover:bg-cyan-300 transition"
                 >
-                  <HiPlus /> Add Position
+                  <HiPlus /> {t("builder.addPosition", "+ Add Position")}
                 </button>
               </div>
 
               {/* Power Verbs Helper */}
               <div className="rounded-2xl border border-white/5 bg-slate-950/50 p-3">
                 <p className="text-[11px] font-semibold text-cyan-300 mb-1.5">
-                  ⚡ Power Action Verbs (Click to copy inspiration):
+                  {t("builder.powerVerbsTitle", "⚡ Power Action Verbs (Click to copy inspiration):")}
                 </p>
                 <div className="flex flex-wrap gap-1">
                   {POWER_ACTION_VERBS.slice(0, 16).map((verb, idx) => (
@@ -952,14 +1141,14 @@ export default function ResumeBuilder() {
                   >
                     <div className="flex justify-between items-center">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-cyan-400">Position #{i + 1}</span>
+                        <span className="text-xs font-bold text-cyan-400">{t("builder.positionNum", "Position #")}{i + 1}</span>
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
                             disabled={i === 0}
                             onClick={() => handleMoveExperience(i, "up")}
                             className="p-1 rounded bg-white/5 hover:bg-white/10 text-gray-300 disabled:opacity-30 disabled:hover:bg-white/5 text-xs transition"
-                            title="Move position up"
+                            title={t("builder.moveUp", "Move position up")}
                           >
                             <HiArrowUp />
                           </button>
@@ -968,7 +1157,7 @@ export default function ResumeBuilder() {
                             disabled={i === data.experience.length - 1}
                             onClick={() => handleMoveExperience(i, "down")}
                             className="p-1 rounded bg-white/5 hover:bg-white/10 text-gray-300 disabled:opacity-30 disabled:hover:bg-white/5 text-xs transition"
-                            title="Move position down"
+                            title={t("builder.moveDown", "Move position down")}
                           >
                             <HiArrowDown />
                           </button>
@@ -979,13 +1168,13 @@ export default function ResumeBuilder() {
                         onClick={() => handleDeleteExperience(exp.id)}
                         className="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1"
                       >
-                        <HiTrash /> Delete
+                        <HiTrash /> {t("builder.delete", "Delete")}
                       </button>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[11px] text-gray-400 block mb-0.5">Job Title</label>
+                        <label className="text-[11px] text-gray-400 block mb-0.5">{t("builder.role", "Job Title")}</label>
                         <input
                           type="text"
                           value={exp.jobTitle}
@@ -994,7 +1183,7 @@ export default function ResumeBuilder() {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-gray-400 block mb-0.5">Company</label>
+                        <label className="text-[11px] text-gray-400 block mb-0.5">{t("builder.company", "Company")}</label>
                         <input
                           type="text"
                           value={exp.company}
@@ -1003,7 +1192,7 @@ export default function ResumeBuilder() {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-gray-400 block mb-0.5">Start Date</label>
+                        <label className="text-[11px] text-gray-400 block mb-0.5">{t("builder.startDate", "Start Date")}</label>
                         <input
                           type="text"
                           value={exp.startDate}
@@ -1013,7 +1202,7 @@ export default function ResumeBuilder() {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-gray-400 block mb-0.5">End Date</label>
+                        <label className="text-[11px] text-gray-400 block mb-0.5">{t("builder.endDate", "End Date")}</label>
                         <input
                           type="text"
                           value={exp.endDate}
@@ -1025,18 +1214,28 @@ export default function ResumeBuilder() {
                     </div>
 
                     <div>
-                      <div className="flex items-center justify-between mb-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
                         <label className="text-[11px] text-gray-400 block">
-                          Bullet Points & Accomplishments (One per line)
+                          {t("builder.bulletPoints", "Bullet Points & Accomplishments (One per line)")}
                         </label>
-                        <button
-                          type="button"
-                          onClick={() => handlePolishExperience(exp.id, exp.description)}
-                          disabled={polishingExpId === exp.id}
-                          className="text-[11px] font-bold text-cyan-300 hover:text-cyan-200 flex items-center gap-1 disabled:opacity-50"
-                        >
-                          <HiSparkles /> {polishingExpId === exp.id ? "Polishing with AI..." : "✨ Polish Bullets with AI"}
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openXyzModal(exp.id, exp.description)}
+                            className="text-[11px] font-bold text-purple-300 hover:text-purple-200 flex items-center gap-1 bg-purple-500/15 border border-purple-500/30 px-2.5 py-0.5 rounded-lg transition hover:bg-purple-500/25 shadow-sm"
+                            title="Generate 3 metric-driven Google X-Y-Z formula variations"
+                          >
+                            <HiLightningBolt className="text-purple-400" /> {t("builder.xyzOptimizer", "Google X-Y-Z Optimizer")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handlePolishExperience(exp.id, exp.description)}
+                            disabled={polishingExpId === exp.id}
+                            className="text-[11px] font-bold text-cyan-300 hover:text-cyan-200 flex items-center gap-1 disabled:opacity-50"
+                          >
+                            <HiSparkles /> {polishingExpId === exp.id ? t("builder.polishing", "Polishing...") : t("builder.quickPolish", "✨ Quick Polish")}
+                          </button>
+                        </div>
                       </div>
                       <textarea
                         rows={3}
@@ -1045,6 +1244,16 @@ export default function ResumeBuilder() {
                         placeholder="• Spearheaded project...\n• Improved response time by 30%..."
                         className="w-full text-xs rounded-lg bg-slate-900 border border-white/15 p-2.5 text-white"
                       />
+                      <div className="mt-1 flex items-center justify-between text-[10.5px] text-gray-400">
+                        <span>{t("builder.formulaHint", "💡 Formula: Accomplished [X] as measured by [Y], by doing [Z]")}</span>
+                        <button
+                          type="button"
+                          onClick={() => openXyzModal(exp.id, exp.description)}
+                          className="text-cyan-400 hover:text-cyan-300 font-semibold"
+                        >
+                          {t("builder.needMetrics", "Need metrics & verbs? →")}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -1057,14 +1266,14 @@ export default function ResumeBuilder() {
             <div className="rounded-3xl border border-white/10 bg-slate-900/60 p-6 backdrop-blur-xl space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-cyan-300 uppercase tracking-wider">
-                  Education & Degrees
+                  {t("builder.educationDegrees", "Education & Degrees")}
                 </h2>
                 <button
                   type="button"
                   onClick={handleAddEducation}
                   className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs"
                 >
-                  <HiPlus /> Add Degree
+                  <HiPlus /> {t("builder.addDegree", "+ Add Degree")}
                 </button>
               </div>
 
@@ -1075,18 +1284,18 @@ export default function ResumeBuilder() {
                     className="rounded-2xl border border-white/10 bg-slate-950/70 p-4 space-y-3"
                   >
                     <div className="flex justify-between items-center">
-                      <span className="text-xs font-bold text-cyan-400">Degree #{i + 1}</span>
+                      <span className="text-xs font-bold text-cyan-400">{t("builder.degreeNum", "Degree #")}{i + 1}</span>
                       <button
                         type="button"
                         onClick={() => handleDeleteEducation(edu.id)}
                         className="text-xs text-rose-400 flex items-center gap-1"
                       >
-                        <HiTrash /> Delete
+                        <HiTrash /> {t("builder.delete", "Delete")}
                       </button>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[11px] text-gray-400 block mb-0.5">Degree</label>
+                        <label className="text-[11px] text-gray-400 block mb-0.5">{t("builder.degree", "Degree")}</label>
                         <input
                           type="text"
                           value={edu.degree}
@@ -1096,7 +1305,7 @@ export default function ResumeBuilder() {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-gray-400 block mb-0.5">Institution</label>
+                        <label className="text-[11px] text-gray-400 block mb-0.5">{t("builder.institution", "Institution")}</label>
                         <input
                           type="text"
                           value={edu.institution}
@@ -1106,7 +1315,7 @@ export default function ResumeBuilder() {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-gray-400 block mb-0.5">Graduation Year</label>
+                        <label className="text-[11px] text-gray-400 block mb-0.5">{t("builder.gradYear", "Graduation Year")}</label>
                         <input
                           type="text"
                           value={edu.endDate}
@@ -1116,7 +1325,7 @@ export default function ResumeBuilder() {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-gray-400 block mb-0.5">GPA (Optional)</label>
+                        <label className="text-[11px] text-gray-400 block mb-0.5">{t("builder.gpa", "GPA (Optional)")}</label>
                         <input
                           type="text"
                           value={edu.gpa}
@@ -1136,10 +1345,10 @@ export default function ResumeBuilder() {
           {activeTab === "skills" && (
             <div className="rounded-3xl border border-white/10 bg-slate-900/60 p-6 backdrop-blur-xl space-y-4">
               <h2 className="text-sm font-bold text-cyan-300 uppercase tracking-wider">
-                Skills & Tech Stack
+                {t("builder.skillsStack", "Skills & Tech Stack")}
               </h2>
               <p className="text-xs text-gray-400">
-                Type a skill and hit Enter (e.g. React, Python, Docker, AWS).
+                {t("builder.skillHint", "Type a skill and hit Enter (e.g. React, Python, Docker, AWS).")}
               </p>
 
               <div className="flex gap-2">
@@ -1148,7 +1357,7 @@ export default function ResumeBuilder() {
                   value={skillInput}
                   onChange={(e) => setSkillInput(e.target.value)}
                   onKeyDown={handleAddSkill}
-                  placeholder="Add skill (e.g. TypeScript, GraphQL)..."
+                  placeholder={t("builder.skillPlaceholder", "Add skill (e.g. TypeScript, GraphQL)...")}
                   className="flex-1 text-xs rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-white"
                 />
                 <button
@@ -1156,7 +1365,7 @@ export default function ResumeBuilder() {
                   onClick={handleAddSkill}
                   className="px-4 py-2 bg-cyan-400 text-slate-950 font-bold text-xs rounded-xl hover:bg-cyan-300"
                 >
-                  Add
+                  {t("builder.add", "Add")}
                 </button>
               </div>
 
@@ -1186,14 +1395,14 @@ export default function ResumeBuilder() {
             <div className="rounded-3xl border border-white/10 bg-slate-900/60 p-6 backdrop-blur-xl space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-cyan-300 uppercase tracking-wider">
-                  Projects & Portfolio
+                  {t("builder.projectsPortfolio", "Projects & Portfolio")}
                 </h2>
                 <button
                   type="button"
                   onClick={handleAddProject}
                   className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs"
                 >
-                  <HiPlus /> Add Project
+                  <HiPlus /> {t("builder.addProject", "+ Add Project")}
                 </button>
               </div>
 
@@ -1205,14 +1414,14 @@ export default function ResumeBuilder() {
                   >
                     <div className="flex justify-between items-center">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-cyan-400">Project #{i + 1}</span>
+                        <span className="text-xs font-bold text-cyan-400">{t("builder.projectNum", "Project #")}{i + 1}</span>
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
                             disabled={i === 0}
                             onClick={() => handleMoveProject(i, "up")}
                             className="p-1 rounded bg-white/5 hover:bg-white/10 text-gray-300 disabled:opacity-30 disabled:hover:bg-white/5 text-xs transition"
-                            title="Move project up"
+                            title={t("builder.moveUp", "Move project up")}
                           >
                             <HiArrowUp />
                           </button>
@@ -1221,7 +1430,7 @@ export default function ResumeBuilder() {
                             disabled={i === data.projects.length - 1}
                             onClick={() => handleMoveProject(i, "down")}
                             className="p-1 rounded bg-white/5 hover:bg-white/10 text-gray-300 disabled:opacity-30 disabled:hover:bg-white/5 text-xs transition"
-                            title="Move project down"
+                            title={t("builder.moveDown", "Move project down")}
                           >
                             <HiArrowDown />
                           </button>
@@ -1232,12 +1441,12 @@ export default function ResumeBuilder() {
                         onClick={() => handleDeleteProject(proj.id)}
                         className="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1"
                       >
-                        <HiTrash /> Delete
+                        <HiTrash /> {t("builder.delete", "Delete")}
                       </button>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[11px] text-gray-400 block mb-0.5">Project Title</label>
+                        <label className="text-[11px] text-gray-400 block mb-0.5">{t("builder.projectName", "Project Title")}</label>
                         <input
                           type="text"
                           value={proj.title}
@@ -1246,7 +1455,7 @@ export default function ResumeBuilder() {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-gray-400 block mb-0.5">Link / GitHub</label>
+                        <label className="text-[11px] text-gray-400 block mb-0.5">{t("builder.projectLink", "Link / GitHub")}</label>
                         <input
                           type="text"
                           value={proj.link}
@@ -1257,7 +1466,7 @@ export default function ResumeBuilder() {
                       </div>
                     </div>
                     <div>
-                      <label className="text-[11px] text-gray-400 block mb-0.5">Tech Stack</label>
+                      <label className="text-[11px] text-gray-400 block mb-0.5">{t("builder.technologies", "Tech Stack")}</label>
                       <input
                         type="text"
                         value={proj.technologies}
@@ -1268,14 +1477,14 @@ export default function ResumeBuilder() {
                     </div>
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] text-gray-400 block">Description</label>
+                        <label className="text-[11px] text-gray-400 block">{t("builder.projectDescription", "Description")}</label>
                         <button
                           type="button"
                           onClick={() => handlePolishProject(proj.id, proj.title, proj.technologies, proj.description)}
                           disabled={polishingProjId === proj.id}
                           className="text-[11px] font-bold text-cyan-300 hover:text-cyan-200 flex items-center gap-1 disabled:opacity-50"
                         >
-                          <HiSparkles /> {polishingProjId === proj.id ? "Polishing..." : "✨ Polish Description"}
+                          <HiSparkles /> {polishingProjId === proj.id ? t("builder.polishing", "Polishing...") : t("builder.polishDesc", "✨ Polish Description")}
                         </button>
                       </div>
                       <textarea
@@ -1298,21 +1507,75 @@ export default function ResumeBuilder() {
             mobileView === "edit" ? "hidden lg:block" : "block"
           }`}
         >
-          <div className="no-print mb-2 flex items-center justify-between text-xs text-gray-400">
-            <span className="font-semibold uppercase tracking-wider text-cyan-300">
-              Live Document Preview (A4 ATS Standard)
-            </span>
-            <span>{template.toUpperCase()} Template</span>
+          <div className="no-print mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold uppercase tracking-wider text-cyan-300">
+                {t("builder.liveDocPreview", "Live Document Preview")}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-purple-500/30 bg-purple-500/10 px-2.5 py-0.5 text-[10px] font-bold text-purple-300">
+                {lang === "bn"
+                  ? `📄 আনুমানিক ${estimatedPages} পেজ (${spacingDensity}) • ${totalWords} শব্দ`
+                  : `📄 Est. ${estimatedPages} Page${estimatedPages > 1 ? "s" : ""} (${spacingDensity}) • ${totalWords} words`}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {estimatedPages > 1 && spacingDensity !== "compact" && (
+                <button
+                  type="button"
+                  onClick={() => setSpacingDensity("compact")}
+                  className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 underline"
+                  title="Automatically tighten spacing to fit onto 1 single page"
+                >
+                  {t("builder.autoFitBtn", "⚡ Auto-Fit to 1 Page")}
+                </button>
+              )}
+              <span className="font-medium text-slate-400">
+                {template === "executive"
+                  ? t("builder.harvardTemplate", "Harvard ATS (#1)")
+                  : template === "modern"
+                  ? t("builder.modernTemplate", "Modern Tech")
+                  : template === "minimal"
+                  ? t("builder.minimalTemplate", "Minimal Linear")
+                  : lang === "bn" ? "টেক / ডেভেলপার" : "Tech / Dev"}
+              </span>
+            </div>
           </div>
 
           {/* RENDER SELECTED TEMPLATE */}
           <div className="resume-sheet-wrapper overflow-x-auto rounded-2xl border border-white/15 bg-slate-950/40 p-2 sm:p-4 shadow-2xl">
-            {template === "modern" && <ModernTemplate data={data} accentColor={accentColor} />}
-            {template === "minimal" && <MinimalTemplate data={data} />}
-            {template === "tech" && <TechTemplate data={data} />}
+            {template === "executive" && (
+              <ExecutiveTemplate
+                data={data}
+                accentColor={accentColor}
+                spacingDensity={spacingDensity}
+              />
+            )}
+            {template === "modern" && (
+              <ModernTemplate
+                data={data}
+                accentColor={accentColor}
+                spacingDensity={spacingDensity}
+              />
+            )}
+            {template === "minimal" && (
+              <MinimalTemplate data={data} spacingDensity={spacingDensity} />
+            )}
+            {template === "tech" && (
+              <TechTemplate data={data} spacingDensity={spacingDensity} />
+            )}
           </div>
         </div>
       </div>
+
+      {/* Google X-Y-Z Formula Bullet Optimizer Modal */}
+      <GoogleXyzModal
+        isOpen={xyzModalOpen}
+        onClose={() => setXyzModalOpen(false)}
+        initialBullet={activeXyzBulletText}
+        targetRole={data.personalInfo.targetRole}
+        skills={data.skills}
+        onApplyBullet={handleApplyXyzBullet}
+      />
     </div>
   );
 }

@@ -24,6 +24,7 @@ import {
 } from "react-icons/hi";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 
 const TONES = [
   { key: "professional", label: "Professional", icon: "💼", desc: "Balanced, polite & corporate standard" },
@@ -60,6 +61,7 @@ const DEFAULT_FORM = {
 };
 
 export default function CoverLetter() {
+  const { lang, t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -269,14 +271,13 @@ export default function CoverLetter() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300 mb-2">
               <HiSparkles className="text-cyan-400" />
-              <span>AI Application Studio • Section 14</span>
+              <span>{t("coverLetter.badge", "AI Cover Letter Studio")}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              AI Cover Letter Generator
+              {lang === "bn" ? "এআই কভার লেটার জেনারেটর" : "AI Cover Letter Generator"}
             </h1>
             <p className="mt-1 text-sm text-gray-400 max-w-2xl">
-              Generate hyper-tailored, ATS-optimized cover letters specifically aligned with your
-              skills, achievements, and target company requirements.
+              {t("coverLetter.subtitle")}
             </p>
           </div>
 
@@ -286,19 +287,19 @@ export default function CoverLetter() {
               onClick={loadSample}
               className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 hover:bg-white/10 text-gray-300 transition"
             >
-              Fill Sample Data
+              {lang === "bn" ? "নমুনা তথ্য দিন" : "Fill Sample Data"}
             </button>
             <Link
               to="/jobs"
               className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 transition flex items-center gap-1.5"
             >
-              <HiBriefcase /> Browse Jobs
+              <HiBriefcase /> {t("nav.jobs", "Browse Jobs")}
             </Link>
             <Link
               to="/builder"
               className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-cyan-500 to-purple-600 hover:opacity-90 text-slate-950 font-bold transition flex items-center gap-1.5"
             >
-              Resume Builder →
+              {t("nav.builder", "Resume Builder")} →
             </Link>
           </div>
         </div>
@@ -334,14 +335,14 @@ export default function CoverLetter() {
             <div className="flex items-center gap-2 border-b border-white/10 pb-3">
               <HiOfficeBuilding className="text-lg text-cyan-400" />
               <h2 className="text-sm font-bold text-white uppercase tracking-wider">
-                Target Role & Company
+                {lang === "bn" ? "আবেদনের পদবী ও কোম্পানি" : "Target Role & Company"}
               </h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-gray-400 mb-1">
-                  Target Job Title *
+                  {t("coverLetter.targetRole", "Target Job Title *")}
                 </label>
                 <input
                   type="text"
@@ -354,7 +355,7 @@ export default function CoverLetter() {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-400 mb-1">
-                  Company Name *
+                  {t("coverLetter.companyName", "Company Name *")}
                 </label>
                 <input
                   type="text"
@@ -368,7 +369,7 @@ export default function CoverLetter() {
 
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-1">
-                Recipient / Hiring Manager
+                {lang === "bn" ? "নিয়োগকারী / হায়ারিং ম্যানেজার" : "Recipient / Hiring Manager"}
               </label>
               <input
                 type="text"
@@ -381,13 +382,13 @@ export default function CoverLetter() {
 
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-1">
-                Job Description Context / Requirements
+                {t("coverLetter.jobDesc", "Job Description / Requirements")}
               </label>
               <textarea
                 rows={3}
                 value={formData.jobDescription}
                 onChange={(e) => handleInputChange("jobDescription", e.target.value)}
-                placeholder="Paste key responsibilities or requirements from the job posting..."
+                placeholder={lang === "bn" ? "চাকরির বিজ্ঞপ্তি থেকে প্রধান দায়িত্বসমূহ এখানে পেস্ট করুন..." : "Paste key responsibilities or requirements from the job posting..."}
                 className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder-gray-500 focus:border-cyan-400 focus:outline-none resize-none"
               />
             </div>
@@ -398,14 +399,14 @@ export default function CoverLetter() {
             <div className="flex items-center gap-2 border-b border-white/10 pb-3">
               <HiUser className="text-lg text-purple-400" />
               <h2 className="text-sm font-bold text-white uppercase tracking-wider">
-                Candidate Profile
+                {t("coverLetter.applicantInfo", "Candidate Profile")}
               </h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-gray-400 mb-1">
-                  Full Name
+                  {t("builder.fullName", "Full Name")}
                 </label>
                 <input
                   type="text"
@@ -417,7 +418,7 @@ export default function CoverLetter() {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-400 mb-1">
-                  Email
+                  {t("builder.email", "Email")}
                 </label>
                 <input
                   type="email"
@@ -429,7 +430,7 @@ export default function CoverLetter() {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-400 mb-1">
-                  Phone
+                  {t("builder.phone", "Phone")}
                 </label>
                 <input
                   type="text"
@@ -441,7 +442,7 @@ export default function CoverLetter() {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-400 mb-1">
-                  Location
+                  {t("builder.location", "Location")}
                 </label>
                 <input
                   type="text"
@@ -454,13 +455,13 @@ export default function CoverLetter() {
 
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-1">
-                Standout Quantified Achievement
+                {lang === "bn" ? "প্রধান সাফল্য ও পরিমাপযোগ্য অর্জন" : "Standout Quantified Achievement"}
               </label>
               <input
                 type="text"
                 value={formData.standoutAchievement}
                 onChange={(e) => handleInputChange("standoutAchievement", e.target.value)}
-                placeholder="e.g. Reduced API latency by 42% and supported 25M daily requests"
+                placeholder={lang === "bn" ? "যেমন: এপিআই লেটেন্সি ৪২% কমিয়েছেন এবং দৈনিক ২৫ মিলিয়ন রিকোয়েস্ট হ্যান্ডেল করেছেন" : "e.g. Reduced API latency by 42% and supported 25M daily requests"}
                 className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder-gray-500 focus:border-cyan-400 focus:outline-none"
               />
             </div>
@@ -468,7 +469,7 @@ export default function CoverLetter() {
             {/* Key Skills Tags */}
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-1.5">
-                Key Skills to Feature
+                {lang === "bn" ? "চিঠিতে যুক্ত করার মূল স্কিলসমূহ" : "Key Skills to Feature"}
               </label>
               <div className="flex flex-wrap gap-1.5 mb-2.5">
                 {formData.skills.map((skill, idx) => (
@@ -494,7 +495,7 @@ export default function CoverLetter() {
                   value={newSkill}
                   onChange={(e) => setNewSkill(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleAddSkill(e)}
-                  placeholder="Add skill (e.g. GraphQL)..."
+                  placeholder={lang === "bn" ? "+ স্কিল যোগ করুন (যেমন GraphQL)..." : "Add skill (e.g. GraphQL)..."}
                   className="flex-1 rounded-xl border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white placeholder-gray-500 focus:border-cyan-400 focus:outline-none"
                 />
                 <button
@@ -502,7 +503,7 @@ export default function CoverLetter() {
                   onClick={handleAddSkill}
                   className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 hover:bg-white/10 text-gray-200"
                 >
-                  Add
+                  {lang === "bn" ? "যোগ" : "Add"}
                 </button>
               </div>
             </div>
@@ -513,30 +514,37 @@ export default function CoverLetter() {
             <div className="flex items-center gap-2 border-b border-white/10 pb-3">
               <HiSparkles className="text-lg text-amber-400" />
               <h2 className="text-sm font-bold text-white uppercase tracking-wider">
-                Voice, Tone & Length
+                {lang === "bn" ? "ভাষার ধরণ ও বিস্তৃতি" : "Voice, Tone & Length"}
               </h2>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-2">
-                Select Voice Tone:
+                {lang === "bn" ? "ভাষার ধরণ নির্বাচন করুন:" : "Select Voice Tone:"}
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {TONES.map((t) => (
+                {[
+                  { key: "professional", label: lang === "bn" ? "পেশাদার" : "Professional", icon: "💼", desc: lang === "bn" ? "মার্জিত কর্পোরেট রীতি" : "Balanced & corporate standard" },
+                  { key: "confident", label: lang === "bn" ? "আত্মবিশ্বাসী" : "Confident", icon: "⚡", desc: lang === "bn" ? "সাফল্য ও মেট্রিক-নির্ভর" : "Bold & high impact" },
+                  { key: "modern", label: lang === "bn" ? "মডার্ন টেক" : "Modern", icon: "🚀", desc: lang === "bn" ? "গতিশীল ও টেক-বান্ধব" : "Dynamic & tech-forward" },
+                  { key: "creative", label: lang === "bn" ? "সৃজনশীল" : "Creative", icon: "🎨", desc: lang === "bn" ? "গল্পের মতো আকর্ষণীয়" : "Storytelling & vibrant" },
+                  { key: "executive", label: lang === "bn" ? "এক্সিকিউটিভ" : "Executive", icon: "👑", desc: lang === "bn" ? "কৌশলগত নেতৃত্ব" : "Strategic vision & scale" },
+                  { key: "entry-level", label: lang === "bn" ? "এন্ট্রি-লেভেল" : "Entry-Level", icon: "🎓", desc: lang === "bn" ? "শিখতে উদ্যমী মনোভাব" : "Eager & adaptable" },
+                ].map((tTone) => (
                   <button
-                    key={t.key}
+                    key={tTone.key}
                     type="button"
-                    onClick={() => handleInputChange("tone", t.key)}
+                    onClick={() => handleInputChange("tone", tTone.key)}
                     className={`flex flex-col items-start p-2.5 rounded-xl border text-left transition ${
-                      formData.tone === t.key
+                      formData.tone === tTone.key
                         ? "border-cyan-400 bg-cyan-500/20 text-white shadow-lg shadow-cyan-500/10"
                         : "border-white/10 bg-white/5 text-gray-400 hover:border-white/20 hover:text-gray-200"
                     }`}
                   >
-                    <span className="text-base">{t.icon}</span>
-                    <span className="text-xs font-bold text-white mt-1">{t.label}</span>
+                    <span className="text-base">{tTone.icon}</span>
+                    <span className="text-xs font-bold text-white mt-1">{tTone.label}</span>
                     <span className="text-[10px] text-gray-400 leading-tight mt-0.5">
-                      {t.desc}
+                      {tTone.desc}
                     </span>
                   </button>
                 ))}
@@ -545,10 +553,14 @@ export default function CoverLetter() {
 
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-1.5">
-                Target Letter Length:
+                {lang === "bn" ? "চিঠির দৈর্ঘ্য ও আয়তন:" : "Target Letter Length:"}
               </label>
               <div className="grid grid-cols-3 gap-2">
-                {LENGTHS.map((len) => (
+                {[
+                  { key: "short", label: lang === "bn" ? "সংক্ষিপ্ত (~২২০ শব্দ)" : "Short (~220 words)" },
+                  { key: "standard", label: lang === "bn" ? "স্ট্যান্ডার্ড (~৩৫০ শব্দ)" : "Standard (~350 words)" },
+                  { key: "detailed", label: lang === "bn" ? "বিস্তারিত (~৪৮০ শব্দ)" : "Detailed (~480 words)" },
+                ].map((len) => (
                   <button
                     key={len.key}
                     type="button"
@@ -575,12 +587,12 @@ export default function CoverLetter() {
               {loading ? (
                 <>
                   <div className="h-4 w-4 border-2 border-slate-950 border-r-transparent rounded-full animate-spin" />
-                  Generating Tailored Letter...
+                  {lang === "bn" ? "এআই কভার লেটার তৈরি করছে..." : "Generating Tailored Letter..."}
                 </>
               ) : (
                 <>
                   <HiSparkles className="text-lg" />
-                  Generate Cover Letter ✨
+                  {lang === "bn" ? "কভার লেটার তৈরি করুন ✨" : "Generate Cover Letter ✨"}
                 </>
               )}
             </button>
@@ -602,7 +614,7 @@ export default function CoverLetter() {
                     : "text-gray-400 hover:text-white"
                 }`}
               >
-                <HiEye /> Document View
+                <HiEye /> {lang === "bn" ? "প্রিভিউ ভিউ" : "Document View"}
               </button>
               <button
                 type="button"
@@ -613,18 +625,18 @@ export default function CoverLetter() {
                     : "text-gray-400 hover:text-white"
                 }`}
               >
-                <HiPencilAlt /> Edit Text
+                <HiPencilAlt /> {lang === "bn" ? "সম্পাদনা" : "Edit Text"}
               </button>
             </div>
 
             {/* Quick Metrics & Engine Info */}
             <div className="flex items-center gap-3 text-xs text-gray-400">
               <span className="font-medium">
-                Words: <b className="text-white">{wordCount}</b>
+                {lang === "bn" ? "শব্দ সংখ্যা: " : "Words: "}<b className="text-white">{wordCount}</b>
               </span>
               <span>•</span>
               <span className="font-medium">
-                Read: <b className="text-white">{readingTime || "1 min"}</b>
+                {lang === "bn" ? "পড়ার সময়: " : "Read: "}<b className="text-white">{readingTime || (lang === "bn" ? "১ মিনিট" : "1 min")}</b>
               </span>
               {generationMode && (
                 <>
@@ -646,11 +658,11 @@ export default function CoverLetter() {
               >
                 {copiedLetter ? (
                   <>
-                    <HiCheck className="text-emerald-400" /> Copied!
+                    <HiCheck className="text-emerald-400" /> {lang === "bn" ? "কপি হয়েছে!" : "Copied!"}
                   </>
                 ) : (
                   <>
-                    <HiClipboardCopy /> Copy
+                    <HiClipboardCopy /> {lang === "bn" ? "কপি" : "Copy"}
                   </>
                 )}
               </button>
@@ -670,7 +682,7 @@ export default function CoverLetter() {
                 className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-semibold text-gray-200 transition"
                 title="Print or export to PDF via browser print"
               >
-                <HiPrinter /> Print / PDF
+                <HiPrinter /> {lang === "bn" ? "পিডিএফ / প্রিন্ট" : "Print / PDF"}
               </button>
             </div>
           </div>

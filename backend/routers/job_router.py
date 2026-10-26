@@ -18,13 +18,17 @@ async def list_jobs(
     query: Optional[str] = None,
     remote: bool = False,
     skills: Optional[str] = Query(None, description="Comma-separated list of candidate skills"),
+    category: Optional[str] = None,
+    sort_by: Optional[str] = "match",
 ):
-    """Retrieve and rank job recommendations based on candidate skills."""
+    """Retrieve and rank live job circulars based on candidate skills, category, and remote filter."""
     parsed_skills = [s.strip() for s in skills.split(",") if s.strip()] if skills else []
     jobs = await get_recommended_jobs(
         user_skills=parsed_skills,
         query=query,
         remote_only=remote,
+        category=category,
+        sort_by=sort_by,
     )
     return {
         "success": True,

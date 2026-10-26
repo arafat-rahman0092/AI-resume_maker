@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { HiEye, HiEyeOff, HiLockClosed, HiMail, HiCheckCircle, HiExclamationCircle } from "react-icons/hi";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 
 const Login = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
+  const { lang, t } = useLanguage();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -17,7 +19,7 @@ const Login = () => {
   const submit = async (event) => {
     event.preventDefault();
     if (!email || !password) {
-      return setError("Please enter your email address and password.");
+      return setError(lang === "bn" ? "অনুগ্রহ করে আপনার ইমেইল ও পাসওয়ার্ড লিখুন।" : "Please enter your email address and password.");
     }
 
     setLoading(true);
@@ -25,11 +27,11 @@ const Login = () => {
 
     try {
       await login(email, password);
-      setSuccess("Welcome back! Redirecting to dashboard...");
+      setSuccess(lang === "bn" ? "স্বাগতম! ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে..." : "Welcome back! Redirecting to dashboard...");
       setTimeout(() => navigate("/dashboard"), 800);
     } catch (err) {
       console.error("Login error:", err);
-      const detail = err.response?.data?.detail || "Invalid email or password. Please try again.";
+      const detail = err.response?.data?.detail || (lang === "bn" ? "ভুল ইমেইল বা পাসওয়ার্ড। আবার চেষ্টা করুন।" : "Invalid email or password. Please try again.");
       setError(detail);
     } finally {
       setLoading(false);
@@ -40,10 +42,10 @@ const Login = () => {
     <section className="auth-page">
       <div className="auth-card">
         <div className="auth-badge">
-          <HiCheckCircle /> Your career workspace
+          <HiCheckCircle /> {t("auth.workspaceBadge", "Your career workspace")}
         </div>
-        <h1>Welcome back</h1>
-        <p className="auth-subtitle">Log in to manage your resumes, view ATS scores, and track your progress.</p>
+        <h1>{t("auth.welcomeBack", "Welcome back")}</h1>
+        <p className="auth-subtitle">{t("auth.loginSubtitle")}</p>
 
         {error && (
           <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
@@ -61,14 +63,14 @@ const Login = () => {
 
         <form onSubmit={submit} noValidate>
           <label>
-            Email address
+            {t("auth.email", "Email Address")}
             <div className="field">
               <HiMail />
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
+                placeholder={t("auth.emailPlaceholder", "you@example.com")}
                 autoComplete="email"
                 required
               />
@@ -76,14 +78,14 @@ const Login = () => {
           </label>
 
           <label>
-            Password
+            {t("auth.password", "Password")}
             <div className="field">
               <HiLockClosed />
               <input
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                placeholder={lang === "bn" ? "পাসওয়ার্ড লিখুন" : "Enter your password"}
                 autoComplete="current-password"
                 required
               />
@@ -103,12 +105,13 @@ const Login = () => {
             type="submit"
             disabled={loading}
           >
-            {loading ? "Authenticating..." : "Log in"}
+            {loading ? (lang === "bn" ? "যাচাই করা হচ্ছে..." : "Authenticating...") : t("auth.loginBtn", "Log in")}
           </button>
         </form>
 
         <p className="auth-switch">
-          New to ResumeAI? <Link to="/signup">Create an account</Link>
+          {t("auth.noAccount", "Don't have an account?")}{" "}
+          <Link to="/signup">{t("auth.signupLink", "Create an account")}</Link>
         </p>
       </div>
     </section>

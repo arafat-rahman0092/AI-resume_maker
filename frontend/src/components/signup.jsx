@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { HiEye, HiEyeOff, HiLockClosed, HiMail, HiUser, HiCheckCircle, HiExclamationCircle } from "react-icons/hi";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 
 const Signup = () => {
   const navigate = useNavigate();
   const { signup } = useAuth();
+  const { lang, t } = useLanguage();
 
   const [form, setForm] = useState({ name: "", email: "", password: "", accepted: false });
   const [showPassword, setShowPassword] = useState(false);
@@ -18,13 +20,13 @@ const Signup = () => {
   const submit = async (event) => {
     event.preventDefault();
     if (!form.name.trim() || !form.email.trim() || !form.password) {
-      return setError("Please fill out all required fields.");
+      return setError(lang === "bn" ? "অনুগ্রহ করে প্রয়োজনীয় সকল তথ্য পূরণ করুন।" : "Please fill out all required fields.");
     }
     if (form.password.length < 6) {
-      return setError("Password must be at least 6 characters long.");
+      return setError(lang === "bn" ? "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।" : "Password must be at least 6 characters long.");
     }
     if (!form.accepted) {
-      return setError("Please accept the Terms and Privacy Policy to proceed.");
+      return setError(lang === "bn" ? "এগিয়ে যেতে শর্তাবলী ও গোপনীয়তা নীতিতে সম্মতি দিন।" : "Please accept the Terms and Privacy Policy to proceed.");
     }
 
     setLoading(true);
@@ -32,11 +34,11 @@ const Signup = () => {
 
     try {
       await signup(form.name.trim(), form.email.trim(), form.password);
-      setSuccess("Account created successfully! Welcome to ResumeAI.");
+      setSuccess(lang === "bn" ? "অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে! স্বাগতম।" : "Account created successfully! Welcome to ResumeAI.");
       setTimeout(() => navigate("/dashboard"), 800);
     } catch (err) {
       console.error("Signup error:", err);
-      const detail = err.response?.data?.detail || "Could not create account. Please try again.";
+      const detail = err.response?.data?.detail || (lang === "bn" ? "অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।" : "Could not create account. Please try again.");
       setError(detail);
     } finally {
       setLoading(false);
@@ -47,10 +49,10 @@ const Signup = () => {
     <section className="auth-page">
       <div className="auth-card">
         <div className="auth-badge">
-          <span>✦</span> Start for free
+          <span>✦</span> {lang === "bn" ? "বিনামূল্যে শুরু করুন" : "Start for free"}
         </div>
-        <h1>Create your account</h1>
-        <p className="auth-subtitle">Save multiple resumes, track ATS scores, and get tailored job recommendations.</p>
+        <h1>{t("auth.createAccount", "Create your account")}</h1>
+        <p className="auth-subtitle">{t("auth.signupSubtitle")}</p>
 
         {error && (
           <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
@@ -68,13 +70,13 @@ const Signup = () => {
 
         <form onSubmit={submit} noValidate>
           <label>
-            Full name
+            {t("auth.fullName", "Full Name")}
             <div className="field">
               <HiUser />
               <input
                 value={form.name}
                 onChange={(e) => update("name", e.target.value)}
-                placeholder="Your full name"
+                placeholder={t("auth.fullNamePlaceholder", "Alex Rivera")}
                 autoComplete="name"
                 required
               />
@@ -82,14 +84,14 @@ const Signup = () => {
           </label>
 
           <label>
-            Email address
+            {t("auth.email", "Email Address")}
             <div className="field">
               <HiMail />
               <input
                 type="email"
                 value={form.email}
                 onChange={(e) => update("email", e.target.value)}
-                placeholder="you@example.com"
+                placeholder={t("auth.emailPlaceholder", "you@example.com")}
                 autoComplete="email"
                 required
               />
@@ -97,14 +99,14 @@ const Signup = () => {
           </label>
 
           <label>
-            Password
+            {t("auth.password", "Password")}
             <div className="field">
               <HiLockClosed />
               <input
                 type={showPassword ? "text" : "password"}
                 value={form.password}
                 onChange={(e) => update("password", e.target.value)}
-                placeholder="At least 6 characters"
+                placeholder={lang === "bn" ? "কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড" : "At least 6 characters"}
                 autoComplete="new-password"
                 required
               />
@@ -125,7 +127,7 @@ const Signup = () => {
               checked={form.accepted}
               onChange={(e) => update("accepted", e.target.checked)}
             />{" "}
-            I agree to the Terms and Privacy Policy
+            {lang === "bn" ? "আমি শর্তাবলী এবং গোপনীয়তা নীতিতে সম্মতি জানাচ্ছি" : "I agree to the Terms and Privacy Policy"}
           </label>
 
           <button
@@ -133,12 +135,13 @@ const Signup = () => {
             type="submit"
             disabled={loading}
           >
-            {loading ? "Creating account..." : "Create account"}
+            {loading ? (lang === "bn" ? "অ্যাকাউন্ট তৈরি হচ্ছে..." : "Creating account...") : t("auth.signupBtn", "Create account")}
           </button>
         </form>
 
         <p className="auth-switch">
-          Already have an account? <Link to="/login">Log in</Link>
+          {t("auth.hasAccount", "Already have an account?")}{" "}
+          <Link to="/login">{t("auth.loginLink", "Log in")}</Link>
         </p>
       </div>
     </section>

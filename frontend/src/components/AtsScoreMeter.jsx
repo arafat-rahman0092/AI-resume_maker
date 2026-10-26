@@ -8,6 +8,7 @@ import {
   HiLightningBolt,
   HiInformationCircle,
 } from "react-icons/hi";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function AtsScoreMeter({
   atsData,
@@ -15,6 +16,7 @@ export default function AtsScoreMeter({
   onAutoBoost,
   isBoosting,
 }) {
+  const { lang, t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const { score = 0, level = "Needs Work", color = "rose", checklist = [], breakdown = {} } = atsData;
 
@@ -61,6 +63,14 @@ export default function AtsScoreMeter({
   };
 
   const passedCount = checklist.filter((item) => item.passed).length;
+
+  const getLevelLabel = (lvl) => {
+    if (lang !== "bn") return lvl;
+    if (lvl === "Elite ATS Candidate") return "এলিট এটিএস ক্যান্ডিডেট";
+    if (lvl === "Strong ATS Candidate") return "শক্তিশালী এটিএস রিজিউমে";
+    if (lvl === "Moderate Compatibility") return "মাঝারি সামঞ্জস্যপূর্ণ";
+    return "উন্নতি প্রয়োজন";
+  };
 
   return (
     <div className="no-print rounded-2xl border border-white/10 bg-slate-900/80 backdrop-blur-xl p-4 shadow-xl transition hover:border-white/20 mb-6">
@@ -110,17 +120,17 @@ export default function AtsScoreMeter({
               <span
                 className={`text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${colorStyles.bg} ${colorStyles.text} ${colorStyles.border}`}
               >
-                {level}
+                {getLevelLabel(level)}
               </span>
               <span className="text-xs text-gray-400 hidden sm:inline">
-                • {passedCount}/{checklist.length} ATS rules passed
+                • {passedCount}/{checklist.length} {t("atsMeter.rulesPassed", "ATS rules passed")}
               </span>
             </div>
             <h3 className="text-sm font-bold text-white mt-1">
-              Live ATS Parser Compatibility Meter
+              {t("atsMeter.meterTitle", "Live ATS Parser Compatibility Meter")}
             </h3>
             <p className="text-xs text-gray-400 max-w-md line-clamp-1">
-              Recalculates in real-time as you type, enforcing action verbs, metrics, and standard headings.
+              {t("atsMeter.meterDesc", "Recalculates in real-time as you type, enforcing action verbs, metrics, and standard headings.")}
             </p>
           </div>
         </div>
@@ -137,12 +147,12 @@ export default function AtsScoreMeter({
             {isBoosting ? (
               <>
                 <div className="w-3.5 h-3.5 border-2 border-slate-950 border-r-transparent rounded-full animate-spin" />
-                <span>Optimizing for 95+...</span>
+                <span>{t("atsMeter.optimizingBoost", "Optimizing for 95+...")}</span>
               </>
             ) : (
               <>
                 <HiLightningBolt className="text-sm" />
-                <span>⚡ 1-Click 95+ ATS Boost</span>
+                <span>{t("atsMeter.boostBtn", "⚡ 1-Click 95+ ATS Boost")}</span>
               </>
             )}
           </button>
@@ -152,7 +162,7 @@ export default function AtsScoreMeter({
             onClick={() => setExpanded(!expanded)}
             className="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 hover:bg-white/10 text-gray-200 transition"
           >
-            <span>{expanded ? "Hide Checklist" : "View Checklist"}</span>
+            <span>{expanded ? t("atsMeter.hideChecklist", "Hide Checklist") : t("atsMeter.viewChecklist", "View Checklist")}</span>
             {expanded ? <HiChevronUp /> : <HiChevronDown />}
           </button>
         </div>
@@ -164,31 +174,31 @@ export default function AtsScoreMeter({
           {/* Micro-bar category breakdown */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
             <div className="p-2 rounded-xl bg-white/[0.03] border border-white/5">
-              <span className="text-[10px] uppercase font-bold text-gray-400 block">Contact</span>
+              <span className="text-[10px] uppercase font-bold text-gray-400 block">{lang === "bn" ? "যোগাযোগ" : "Contact"}</span>
               <span className="font-extrabold text-white mt-0.5 block">
                 {breakdown.contact?.score || 0} / 15
               </span>
             </div>
             <div className="p-2 rounded-xl bg-white/[0.03] border border-white/5">
-              <span className="text-[10px] uppercase font-bold text-gray-400 block">Summary</span>
+              <span className="text-[10px] uppercase font-bold text-gray-400 block">{lang === "bn" ? "সারসংক্ষেপ" : "Summary"}</span>
               <span className="font-extrabold text-white mt-0.5 block">
                 {breakdown.summary?.score || 0} / 15
               </span>
             </div>
             <div className="p-2 rounded-xl bg-white/[0.03] border border-white/5">
-              <span className="text-[10px] uppercase font-bold text-gray-400 block">Experience</span>
+              <span className="text-[10px] uppercase font-bold text-gray-400 block">{lang === "bn" ? "অভিজ্ঞতা" : "Experience"}</span>
               <span className="font-extrabold text-white mt-0.5 block">
                 {breakdown.experience?.score || 0} / 35
               </span>
             </div>
             <div className="p-2 rounded-xl bg-white/[0.03] border border-white/5">
-              <span className="text-[10px] uppercase font-bold text-gray-400 block">Skills</span>
+              <span className="text-[10px] uppercase font-bold text-gray-400 block">{lang === "bn" ? "দক্ষতাসমূহ" : "Skills"}</span>
               <span className="font-extrabold text-white mt-0.5 block">
                 {breakdown.skills?.score || 0} / 20
               </span>
             </div>
             <div className="p-2 rounded-xl bg-white/[0.03] border border-white/5 col-span-2 sm:col-span-1">
-              <span className="text-[10px] uppercase font-bold text-gray-400 block">Education</span>
+              <span className="text-[10px] uppercase font-bold text-gray-400 block">{lang === "bn" ? "শিক্ষা" : "Education"}</span>
               <span className="font-extrabold text-white mt-0.5 block">
                 {breakdown.education?.score || 0} / 15
               </span>
@@ -226,7 +236,7 @@ export default function AtsScoreMeter({
                     onClick={() => onJumpToTab(item.tab)}
                     className="shrink-0 px-2 py-1 rounded-lg bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 font-semibold text-[10px] transition"
                   >
-                    Fix →
+                    {t("atsMeter.fix", "Fix →")}
                   </button>
                 )}
               </div>

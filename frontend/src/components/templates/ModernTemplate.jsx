@@ -2,14 +2,58 @@ import React from "react";
 import { HiMail, HiPhone, HiGlobeAlt } from "react-icons/hi";
 import { FaLinkedin, FaGithub } from "react-icons/fa";
 
-export default function ModernTemplate({ data, accentColor = "#0284c7" }) {
+export default function ModernTemplate({
+  data,
+  accentColor = "#0284c7",
+  spacingDensity = "balanced",
+}) {
   const { personalInfo, experience, education, skills, projects, certifications } = data;
 
+  const density = {
+    compact: {
+      padding: "p-6",
+      headerPad: "pb-3.5",
+      sectionMargin: "mt-3",
+      bulletSpace: "space-y-0.5",
+      lineHeight: "leading-snug",
+      textSize: "text-[11px]",
+      nameSize: "text-2xl",
+    },
+    balanced: {
+      padding: "p-8",
+      headerPad: "pb-6",
+      sectionMargin: "mt-5",
+      bulletSpace: "space-y-1.5",
+      lineHeight: "leading-relaxed",
+      textSize: "text-xs",
+      nameSize: "text-3xl",
+    },
+    spacious: {
+      padding: "p-10",
+      headerPad: "pb-7",
+      sectionMargin: "mt-6",
+      bulletSpace: "space-y-2",
+      lineHeight: "leading-loose",
+      textSize: "text-[13px]",
+      nameSize: "text-4xl",
+    },
+  }[spacingDensity] || {
+    padding: "p-8",
+    headerPad: "pb-6",
+    sectionMargin: "mt-5",
+    bulletSpace: "space-y-1.5",
+    lineHeight: "leading-relaxed",
+    textSize: "text-xs",
+    nameSize: "text-3xl",
+  };
+
   return (
-    <div className="resume-sheet modern-template font-sans text-slate-800 bg-white p-8 max-w-[800px] mx-auto shadow-lg min-h-[1050px]">
+    <div
+      className={`resume-sheet modern-template font-sans text-slate-800 bg-white ${density.padding} max-w-[800px] mx-auto shadow-lg min-h-[1050px] transition-all`}
+    >
       {/* Header */}
-      <header className="border-b-2 pb-6" style={{ borderColor: accentColor }}>
-        <h1 className="text-3xl font-black tracking-tight text-slate-900 uppercase">
+      <header className={`border-b-2 ${density.headerPad}`} style={{ borderColor: accentColor }}>
+        <h1 className={`${density.nameSize} font-black tracking-tight text-slate-900 uppercase`}>
           {personalInfo.fullName || "Your Full Name"}
         </h1>
         <p className="text-sm font-semibold tracking-wide uppercase mt-1" style={{ color: accentColor }}>
@@ -49,11 +93,11 @@ export default function ModernTemplate({ data, accentColor = "#0284c7" }) {
 
       {/* Summary */}
       {personalInfo.summary && (
-        <section className="resume-section mt-5">
+        <section className={`resume-section ${density.sectionMargin}`}>
           <h2 className="text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: accentColor }}>
             Professional Summary
           </h2>
-          <p className="text-xs text-slate-700 leading-relaxed text-justify">
+          <p className={`${density.textSize} ${density.lineHeight} text-slate-700 text-justify`}>
             {personalInfo.summary}
           </p>
         </section>
@@ -61,7 +105,7 @@ export default function ModernTemplate({ data, accentColor = "#0284c7" }) {
 
       {/* Skills */}
       {skills && skills.length > 0 && (
-        <section className="resume-section mt-5">
+        <section className={`resume-section ${density.sectionMargin}`}>
           <h2 className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: accentColor }}>
             Core Competencies & Skills
           </h2>
@@ -69,7 +113,7 @@ export default function ModernTemplate({ data, accentColor = "#0284c7" }) {
             {skills.map((skill, i) => (
               <span
                 key={i}
-                className="text-xs px-2.5 py-0.5 rounded font-medium bg-slate-100 text-slate-800 border border-slate-200"
+                className={`${density.textSize} px-2.5 py-0.5 rounded font-medium bg-slate-100 text-slate-800 border border-slate-200`}
               >
                 {skill}
               </span>
@@ -80,25 +124,25 @@ export default function ModernTemplate({ data, accentColor = "#0284c7" }) {
 
       {/* Experience */}
       {experience && experience.length > 0 && (
-        <section className="resume-section mt-5">
-          <h2 className="text-xs font-bold uppercase tracking-wider mb-3" style={{ color: accentColor }}>
+        <section className={`resume-section ${density.sectionMargin}`}>
+          <h2 className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: accentColor }}>
             Work Experience
           </h2>
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             {experience.map((exp, i) => (
-              <div key={i} className="resume-entry text-xs">
-                <div className="flex justify-between items-baseline">
+              <div key={i} className="resume-entry">
+                <div className="flex justify-between items-baseline text-xs">
                   <span className="font-bold text-slate-900 text-sm">{exp.jobTitle}</span>
                   <span className="text-slate-500 font-medium">
                     {exp.startDate} - {exp.current ? "Present" : exp.endDate}
                   </span>
                 </div>
-                <div className="flex justify-between text-slate-700 font-medium italic mt-0.5">
+                <div className="flex justify-between text-slate-700 font-medium italic mt-0.5 text-xs">
                   <span>{exp.company}</span>
                   {exp.location && <span>{exp.location}</span>}
                 </div>
                 {exp.description && (
-                  <ul className="mt-2 space-y-1 text-slate-700 leading-relaxed text-xs pl-4 list-disc marker:text-slate-400">
+                  <ul className={`mt-1.5 ${density.bulletSpace} text-slate-700 ${density.lineHeight} ${density.textSize} pl-4 list-disc marker:text-slate-400`}>
                     {exp.description
                       .split("\n")
                       .map((line) => line.trim())
@@ -118,14 +162,14 @@ export default function ModernTemplate({ data, accentColor = "#0284c7" }) {
 
       {/* Projects */}
       {projects && projects.length > 0 && (
-        <section className="resume-section mt-5">
-          <h2 className="text-xs font-bold uppercase tracking-wider mb-3" style={{ color: accentColor }}>
+        <section className={`resume-section ${density.sectionMargin}`}>
+          <h2 className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: accentColor }}>
             Key Projects
           </h2>
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {projects.map((proj, i) => (
-              <div key={i} className="resume-entry text-xs">
-                <div className="flex justify-between items-baseline font-bold text-slate-900">
+              <div key={i} className="resume-entry">
+                <div className="flex justify-between items-baseline font-bold text-slate-900 text-xs">
                   <span>{proj.title}</span>
                   {proj.link && (
                     <span className="font-normal text-slate-500 underline text-[11px]">{proj.link}</span>
@@ -136,7 +180,7 @@ export default function ModernTemplate({ data, accentColor = "#0284c7" }) {
                     Tech: {proj.technologies}
                   </p>
                 )}
-                <p className="text-slate-600 mt-1 leading-relaxed">{proj.description}</p>
+                <p className={`text-slate-600 mt-0.5 ${density.textSize} ${density.lineHeight}`}>{proj.description}</p>
               </div>
             ))}
           </div>
@@ -145,7 +189,7 @@ export default function ModernTemplate({ data, accentColor = "#0284c7" }) {
 
       {/* Education */}
       {education && education.length > 0 && (
-        <section className="resume-section mt-5">
+        <section className={`resume-section ${density.sectionMargin}`}>
           <h2 className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: accentColor }}>
             Education
           </h2>
@@ -171,7 +215,7 @@ export default function ModernTemplate({ data, accentColor = "#0284c7" }) {
 
       {/* Certifications */}
       {certifications && certifications.length > 0 && (
-        <section className="resume-section mt-5">
+        <section className={`resume-section ${density.sectionMargin}`}>
           <h2 className="text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: accentColor }}>
             Certifications
           </h2>

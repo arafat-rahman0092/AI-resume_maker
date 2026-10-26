@@ -2,11 +2,43 @@ import React from "react";
 import { FaGithub, FaLinkedin, FaTerminal } from "react-icons/fa";
 import { HiMail, HiPhone, HiGlobeAlt } from "react-icons/hi";
 
-export default function TechTemplate({ data }) {
+export default function TechTemplate({ data, spacingDensity = "balanced" }) {
   const { personalInfo, experience, education, skills, projects, certifications } = data;
 
+  const density = {
+    compact: {
+      padding: "p-6",
+      sectionMargin: "mt-2.5",
+      bulletSpace: "space-y-0.5",
+      lineHeight: "leading-snug",
+      textSize: "text-[11px]",
+    },
+    balanced: {
+      padding: "p-8",
+      sectionMargin: "mt-4",
+      bulletSpace: "space-y-1",
+      lineHeight: "leading-relaxed",
+      textSize: "text-xs",
+    },
+    spacious: {
+      padding: "p-10",
+      sectionMargin: "mt-5",
+      bulletSpace: "space-y-1.5",
+      lineHeight: "leading-loose",
+      textSize: "text-[13px]",
+    },
+  }[spacingDensity] || {
+    padding: "p-8",
+    sectionMargin: "mt-4",
+    bulletSpace: "space-y-1",
+    lineHeight: "leading-relaxed",
+    textSize: "text-xs",
+  };
+
   return (
-    <div className="resume-sheet tech-template font-mono text-slate-800 bg-white p-8 max-w-[800px] mx-auto shadow-lg min-h-[1050px]">
+    <div
+      className={`resume-sheet tech-template font-mono text-slate-800 bg-white ${density.padding} max-w-[800px] mx-auto shadow-lg min-h-[1050px] transition-all`}
+    >
       {/* Header */}
       <div className="border-b-2 border-emerald-600 pb-4">
         <div className="flex items-center gap-2 text-emerald-700 font-bold text-xs uppercase tracking-wider mb-1">

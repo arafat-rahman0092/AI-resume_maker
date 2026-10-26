@@ -1,10 +1,42 @@
 import React from "react";
 
-export default function MinimalTemplate({ data }) {
+export default function MinimalTemplate({ data, spacingDensity = "balanced" }) {
   const { personalInfo, experience, education, skills, projects, certifications } = data;
 
+  const density = {
+    compact: {
+      padding: "p-6",
+      sectionMargin: "mt-2.5",
+      bulletSpace: "space-y-0.5",
+      lineHeight: "leading-snug",
+      textSize: "text-[11px]",
+    },
+    balanced: {
+      padding: "p-8",
+      sectionMargin: "mt-4",
+      bulletSpace: "space-y-1",
+      lineHeight: "leading-relaxed",
+      textSize: "text-xs",
+    },
+    spacious: {
+      padding: "p-10",
+      sectionMargin: "mt-5",
+      bulletSpace: "space-y-1.5",
+      lineHeight: "leading-loose",
+      textSize: "text-[13px]",
+    },
+  }[spacingDensity] || {
+    padding: "p-8",
+    sectionMargin: "mt-4",
+    bulletSpace: "space-y-1",
+    lineHeight: "leading-relaxed",
+    textSize: "text-xs",
+  };
+
   return (
-    <div className="resume-sheet minimal-template font-serif text-slate-900 bg-white p-8 max-w-[800px] mx-auto shadow-lg min-h-[1050px]">
+    <div
+      className={`resume-sheet minimal-template font-serif text-slate-900 bg-white ${density.padding} max-w-[800px] mx-auto shadow-lg min-h-[1050px] transition-all`}
+    >
       {/* Header */}
       <div className="text-center border-b border-slate-900 pb-4">
         <h1 className="text-2xl font-bold tracking-wider uppercase text-slate-950">
